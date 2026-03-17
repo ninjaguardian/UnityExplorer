@@ -46,7 +46,19 @@ public static class SceneHandler
     internal static int DefaultSceneCount => 1 + (DontDestroyExists ? 1 : 0);
 
     /// <summary>Whether or not we are currently inspecting the "HideAndDontSave" asset scene.</summary>
-    public static bool InspectingAssetScene => SelectedScene.HasValue && SelectedScene.Value.handle == -1;
+    public static bool InspectingAssetScene
+    {
+        get
+        {
+            if (!SelectedScene.HasValue)
+                return false;
+
+            Type sceneType = ReflectionUtility.GetTypeByName("UnityEngine.SceneManagement.Scene") ?? throw new Exception("This version of Unity does not ship with the 'Scene' class, or it was not unstripped.");
+            MethodInfo method = sceneType.GetMethod("get_handle", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance) ?? throw new Exception("This version of Unity does not ship with the 'Scene.get_handle' method, or it was not unstripped.");
+            int value = (int?)method.Invoke(SelectedScene.Value, null) ?? throw new Exception("Scene.get_handle returned null for scene.");
+            return value == -1;
+        }
+    }
 
     /// <summary>Whether or not we successfuly retrieved the names of the scenes in the build settings.</summary>
     public static bool WasAbleToGetScenesInBuild { get; private set; }
